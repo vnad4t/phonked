@@ -1,0 +1,24 @@
+{
+  "name": "music-visualizer-studio",
+  "version": "1.0.0",
+  "description": "Music Visualizer Studio - dựng video nhạc phonk",
+  "main": "electron-main.js",
+  "author": "Bạn",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.example.visualizerstudio",
+    "productName": "Music Visualizer Studio",
+    "files": ["index.html", "style.css", "app.js", "sw.js", "manifest.webmanifest", "electron-main.js", "effects/**", "libs/**", "icons/**"],
+    "win": { "target": "nsis", "icon": "icons/icon-512.png" },
+    "mac": { "target": "dmg", "icon": "icons/icon-512.png", "category": "public.app-category.video" },
+    "linux": { "target": "AppImage", "icon": "icons/icon-512.png", "category": "AudioVideo" }
+  }
+}

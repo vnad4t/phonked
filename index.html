@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Music Visualizer Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Anton&family=Oswald:wght@400;700&family=Teko:wght@400;700&family=Staatliches&family=Russo+One&family=Black+Ops+One&family=Archivo+Black&family=Rubik+Glitch&family=Rubik+Mono+One&family=Rubik+Wet+Paint&family=Rubik+Spray+Paint&family=Rubik+Distressed&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Microbe&family=Orbitron:wght@400;700&family=Audiowide&family=Bungee&family=Bungee+Inline&family=Monoton&family=Press+Start+2P&family=Permanent+Marker&family=Rock+Salt&family=Special+Elite&family=Creepster&family=Nosifer&family=Metal+Mania&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=UnifrakturCook:wght@700&family=New+Rocker&family=Eater&family=Butcherman&family=Faster+One&family=Righteous&family=Saira+Condensed:wght@400;700&family=Barlow+Condensed:wght@400;700&family=Bowlby+One&family=Changa+One&family=Lilita+One&family=Passion+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@400;700&family=Michroma&family=Syncopate:wght@400;700&family=Major+Mono+Display&family=Gruppo&family=Londrina+Solid&family=Do+Hyeon&family=Black+Han+Sans&family=Zen+Dots&family=Tourney&family=Be+Vietnam+Pro:wght@400;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#18181c"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="jobs" style="display:none"></div>
+<div class="app">
+<header class="top">
+  <span class="logo">◆ Visualizer Studio</span>
+  <input id="pname" type="text" value="Dự án mới" title="Tên dự án"><span class="mu" id="pdirty"></span>
+  <span class="mu stt" id="st">Kéo thả ảnh/video/mp3 vào timeline. Xuất sẽ ghi toàn bộ timeline thành WebM.</span>
+  <button id="introb" class="alt" title="Tạo / chèn intro lên đầu bài hát đầu tiên">🎬 Intro</button><button id="psave" class="alt" title="Lưu dự án">💾 Lưu</button><button id="plist" class="alt" title="Danh sách dự án">📁 Dự án</button><button id="pwa" class="alt" hidden>⬇ Cài app</button><button id="setb" class="alt">⚙ Cài đặt</button><button id="ex" class="exp">Xuất</button>
+</header>
+<main class="main">
+  <aside class="left">
+    <div class="tabs"><button class="on" data-tab="media">Media</button><button data-tab="fx">Hiệu ứng</button><button data-tab="tr">Chuyển cảnh</button><button data-tab="tx">Văn bản</button><button data-tab="pf">Phonk/Funk</button><button data-tab="col">Màu</button></div>
+    <div class="tabp" id="tab-media">
+      <label class="drop" for="f"><b>+</b>Nhập ảnh / video / mp3<small>hoặc kéo thả thẳng vào timeline</small></label>
+      <input id="f" type="file" multiple accept="image/*,video/*,audio/*,.mp3,.wav,.mp4,.webm">
+      <button id="mtc" class="alt" title="Ảnh có cùng tên với bài hát sẽ dài bằng bài hát và nằm cùng vị trí">Khớp ảnh với nhạc cùng tên</button>
+      <label><input id="autotitle" type="checkbox" checked> Tự hiện tên bài hát (lấy từ tên file ảnh) khi thêm ảnh</label>
+      <div class="srow"><button id="tadd" class="alt" title="Thêm tên bài hát cho các ảnh chưa có">Thêm tên bài hát</button><button id="tdel" class="alt" title="Xóa mọi tên bài hát tự động trên video">Xóa mọi tên bài hát</button></div>
+      <p class="mu">Nhập ảnh và nhạc <b>cùng tên</b> (ví dụ <i>song1.jpg</i> + <i>song1.mp3</i>) thì độ dài ảnh tự bằng độ dài bài hát.</p>
+      <input id="ttl" type="text" placeholder="Văn bản tiêu đề trên video">
+    </div>
+    <div class="tabp" id="tab-fx" hidden>
+      <div id="modes"></div>
+      <label class="btn alt" for="fx">+ Nạp hiệu ứng (.js)</label><input id="fx" type="file" accept=".js" multiple>
+      <p class="mu">Bấm vào hiệu ứng hoặc kéo thả xuống thanh timeline (hàng FX). Kéo mép để đổi thời lượng, chọn hiệu ứng để chỉnh kích thước, vị trí, màu. Mẹo: đặt ảnh bìa ở V1, thêm "Phonk Edit (trọn bộ)" ở FX1 và "Glowing Particles" ở FX2.</p>
+    </div>
+    <div class="tabp" id="tab-tr" hidden>
+      <p class="mu">Chuyển cảnh nằm ở hàng <b>TRANS</b> riêng trên timeline. Bấm hoặc kéo thả vào gần điểm cắt giữa hai clip: nó tự hít vào điểm cắt và đặt điểm cắt ở giữa. Kéo mép để đổi độ dài.</p>
+      <div id="trmodes"></div>
+    </div>
+    <div class="tabp" id="tab-tx" hidden>
+      <button id="addtx">+ Thêm văn bản (T)</button>
+      <label class="btn alt" for="fontf">+ Nạp font từ máy (.ttf / .otf)</label><input id="fontf" type="file" accept=".ttf,.otf,.woff,.woff2" multiple>
+      <p class="mu">Mẫu Phonk chỉ là kiểu chữ, <b>đứng yên</b>. Bấm hoặc kéo xuống hàng <b>TXT</b> trên timeline. Muốn chữ chuyển động thì tự chọn hiệu ứng Vào / Ra / Lặp trong bảng Chi tiết.</p>
+      <div id="txpresets"></div>
+    </div>
+    <div class="tabp" id="tab-pf" hidden>
+      <div class="pfhead"><b>PHONK / FUNK EFFECTS</b><small class="mu">Hiệu ứng toàn video, phản ứng theo nhạc theo thời gian thực. Có thể bật nhiều hiệu ứng cùng lúc.</small></div>
+      <div class="meters"><span>Bass</span><i><u id="pfmB"></u></i><span>Mid</span><i><u id="pfmM"></u></i><span>High</span><i><u id="pfmH"></u></i></div>
+      <div class="srow"><button id="pfoff" class="alt">Tắt tất cả</button><button id="pfrst" class="alt">Reset tất cả</button></div>
+      <div id="pfbox"></div>
+    </div>
+    <div class="tabp" id="tab-col" hidden>
+      <label>Màu 1 <input id="c1" type="color" value="#7c5cff"></label>
+      <label>Màu 2 <input id="c2" type="color" value="#00e1ff"></label>
+      <label><input id="rb" type="checkbox"> Cầu vồng</label>
+      <label>Độ mạnh <input id="int" type="range" min="20" max="200" value="100"></label>
+      <label><input id="react" type="checkbox" checked> Nền zoom/rung theo nhạc</label>
+      <label><input id="imgc" type="checkbox" checked> Màu theo ảnh (cho hiệu ứng dùng màu chung)</label>
+      <div class="mu">Màu lấy từ ảnh đang hiển thị:</div><div id="palbar" class="palbar"><i></i><i></i><i></i></div>
+    </div>
+  </aside>
+  <section class="center">
+    <div class="pvhead"><span>Khung hình</span>
+      <div class="ratios"><button data-r="16:9" class="on">16:9</button><button data-r="9:16">9:16</button><button data-r="1:1">1:1</button><button data-r="4:5">4:5</button></div>
+    </div>
+    <div class="stage"><canvas id="cv"></canvas></div>
+    <div class="ctl"><span id="tm">0:00 / 0:00</span><button id="pp">Play</button>
+      <label>Âm lượng <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label><button id="mm" class="alt" title="Tắt/bật tiếng khi xem (không ảnh hưởng file xuất)">🔊</button></div>
+  </section>
+  <aside class="right"><div class="ph2">Chi tiết</div><div id="msel" class="mu" style="padding:0 14px"></div><div id="insp"></div></aside>
+</main>
+<section class="tlwrap">
+  <div class="tlbar"><button id="undo" class="alt">↶</button><button id="redo" class="alt">↷</button><select id="selkind" class="alt" title="Chọn nhanh (bôi đen) nhiều clip cùng lúc"><option value="">☑ Chọn nhanh…</option><option value="all">Tất cả clip</option><option value="img_audio">Tất cả ảnh + nhạc</option><option value="image">Tất cả ảnh</option><option value="audio">Tất cả nhạc</option><option value="video">Tất cả video</option><option value="text">Tất cả chữ</option><option value="fx">Tất cả hiệu ứng</option><option value="none">Bỏ chọn</option></select><button id="cp" class="alt">⎘</button><button id="ps" class="alt">📋</button><button id="split" class="alt">Cắt (S)</button><button id="del" class="alt">Xóa (Del)</button><button id="hid" class="alt tg">👁 Ẩn (H)</button><button id="mut" class="alt tg">🔇 Tắt tiếng (U)</button>
+    <span class="tgs"><button id="tg-magnet" class="alt tg">🧲 Nam châm</button><button id="tg-snap" class="alt tg">⊹ Căn chỉnh</button><button id="tg-link" class="alt tg">🔗 Liên kết</button></span>
+        <span class="sp"></span><button id="tg-fit" class="alt tg">⤢ Vừa khung (F)</button><label>Zoom <input id="zoom" type="range" min="0" max="100" step="0.5" value="50"></label></div>
+  <div id="tl"><div id="tlin"><div id="ruler"></div><div id="rows"></div><div id="snap"></div><div id="marq"></div><div id="ph"></div></div></div>
+</section>
+</div>
+<dialog id="xdlg">
+  <div class="dh"><b>Xuất video / âm thanh</b><button id="xclose" class="alt">Đóng</button></div>
+  <div class="dbody">
+    <label>Định dạng <select id="xfmt"><option value="mp4">MP4 (H.264 + AAC), dựng từng khung hình</option><option value="mp3">MP3, chỉ âm thanh</option><option value="webm">WebM (VP9 + Opus)</option></select></label>
+    <div id="xvid">
+      <label>Chất lượng <select id="xq"><option value="720">720p (HD)</option><option value="1080" selected>1080p (Full HD)</option><option value="1440">1440p (2K)</option><option value="2160">2160p (4K)</option></select></label>
+      <label>Khung hình / giây <select id="xfps"><option>24</option><option selected>30</option><option>60</option></select></label>
+      <label>Mức nén video <select id="xmult"><option value="0.6">Nhỏ gọn</option><option value="1" selected>Chuẩn</option><option value="1.6">Cao</option><option value="2.5">Rất cao</option></select></label>
+    </div>
+    <label>Âm thanh (kbps) <select id="xab"><option>128</option><option selected>192</option><option>256</option><option>320</option></select></label>
+    <label><input id="xts" type="checkbox" checked> Kèm file Timestamps.txt (tên bài hát + thời gian bắt đầu)</label>
+    <label><input id="xtsms" type="checkbox"> Ghi cả mili giây trong Timestamps.txt</label>
+    <small class="mu" id="xinfo"></small>
+    <small class="mu" id="xmsg"></small>
+    <div class="srow"><button id="xgo">Thêm vào hàng chờ xuất</button></div>
+    <small class="mu">Việc xuất chạy nền: bạn vẫn làm việc tiếp được và có thể chuyển sang tab khác. Đừng đóng tab cho đến khi xuất xong.</small>
+  </div>
+</dialog>
+<dialog id="idlg">
+  <div class="ihead"><b>🎬 INTRO STUDIO</b><span class="mu" id="imode"></span><span class="sp"></span><button id="iclose" class="alt">Đóng</button></div>
+  <div class="ibody">
+    <div id="ictl"></div>
+    <div class="iright">
+      <canvas id="icv"></canvas>
+      <div class="itrans"><button id="iplay" class="alt">Pause</button><input id="iseek" type="range" min="0" max="6" step="0.01" value="0"><span class="mu" id="itime"></span></div>
+      <label class="chk"><input type="checkbox" id="isnd"> Nghe bài hát đầu tiên khi xem trước (chỉ audio gốc của bài, intro không có nhạc riêng)</label>
+      <div class="imeters"><span>Bass</span><i><u id="imB"></u></i><span>Kick</span><i><u id="imK"></u></i><span>Snare</span><i><u id="imS"></u></i><span>Treble</span><i><u id="imT"></u></i><span>Âm lượng</span><i><u id="imL"></u></i><span>Beat</span><i><u id="imBt"></u></i></div>
+      <canvas id="ibeat" width="640" height="70"></canvas>
+      <small class="mu">Đường xanh = bass, vạch hồng = kick, vạch cam = snare, chấm trắng = beat mạnh của bài hát đầu tiên trong đoạn intro.</small>
+    </div>
+  </div>
+  <div class="ifoot"><span class="mu">Mọi thay đổi cập nhật ngay trong khung xem trước. Intro không phát âm thanh nào.</span><button id="iapply">ÁP DỤNG INTRO</button></div>
+</dialog>
+<dialog id="pdlg">
+  <div class="dh"><b>Dự án đã lưu</b><button id="pclose" class="alt">Đóng</button></div>
+  <div class="dbody">
+    <div class="srow"><button id="pnew" class="alt">+ Dự án mới</button><button id="psave2">💾 Lưu dự án hiện tại</button><span class="mu" id="pstore"></span></div>
+    <small class="mu" id="pmsg"></small>
+    <div id="plistbox"></div>
+    <button id="pdelall" class="alt danger">Xóa tất cả dự án</button>
+  </div>
+</dialog>
+<dialog id="dlg">
+  <div class="dh"><b>Cài đặt</b><button id="dclose" class="alt">Đóng</button></div>
+  <div class="dbody">
+    <h4>Lưu video</h4>
+    <div class="srow"><span id="dirn" class="mu"></span><button id="pick" class="alt">Chọn thư mục…</button><button id="unpick" class="alt">Bỏ</button></div>
+    <label>Tên file <input id="fname" type="text"></label>
+    <small class="mu">Dùng {date} {time} {ratio} trong tên file. Trình duyệt chỉ cho chọn thư mục qua hộp thoại, không nhập đường dẫn tay.</small>
+    <label>Tên file timestamps <input id="tsname" type="text" placeholder="Timestamps"></label>
+    <label><input id="ask" type="checkbox"> Hỏi nơi lưu mỗi lần xuất</label>
+    <small class="mu" id="fsnote"></small>
+    <label><input id="automatch" type="checkbox"> Tự khớp độ dài ảnh với bài hát cùng tên khi nhập file</label>
+    <label><input id="autosave" type="checkbox"> Tự động lưu dự án (kể cả dự án mới) và tự mở lại dự án gần nhất khi vào app</label>
+    <h4>Điều khiển phân tích âm thanh</h4>
+    <label>Độ nhạy chung <input id="sens" type="range" min="0.3" max="3" step="0.05"></label>
+    <label>Độ mượt <input id="smooth" type="range" min="0" max="0.95" step="0.01"></label>
+    <label>Ngưỡng nhịp <input id="beatt" type="range" min="0.2" max="0.9" step="0.01"></label>
+    <h4>Phím tắt <small class="mu">(bấm vào phím để đổi)</small></h4>
+    <div id="keys"></div><small class="mu">Dán (Ctrl+V) cố định theo trình duyệt: dán clip đã sao chép, hoặc ảnh/video/nhạc đang có trong bộ nhớ tạm.</small><button id="kreset" class="alt">Đặt lại mặc định</button>
+  </div>
+</dialog>
+
+<script>
+/* PWA: đăng ký service worker (chỉ khi chạy qua http/https) và nút "Cài app" */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]job=1/.test(location.search)) navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; const b = document.getElementById('pwa'); if (b) { b.hidden = false; b.onclick = async () => { installEv.prompt(); await installEv.userChoice; b.hidden = true; }; } });
+</script>
+<!-- app.js phải nằm TRƯỚC các file hiệu ứng -->
+<script src="libs/mp4-muxer.js"></script>
+<script src="libs/lame.min.js"></script>
+<script src="libs/webm-muxer.js"></script>
+<script src="app.js"></script>
+<script src="effects/bars.js"></script>
+<script src="effects/circle.js"></script>
+<script src="effects/wave.js"></script>
+<script src="effects/particles.js"></script>
+<script src="effects/ascension.js"></script>
+<script src="effects/blur.js"></script>
+<script src="effects/edit-pack.js"></script>
+<script src="effects/particles-pack.js"></script>
+<script src="effects/transitions.js"></script>
+<script src="effects/intros.js"></script>
+<script src="effects/custom-example.js"></script>
+</body>
+</html>
