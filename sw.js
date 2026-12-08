@@ -1,5 +1,5 @@
 /* Service worker: dùng được khi không có mạng sau lần mở đầu tiên. Đổi VERSION khi bạn cập nhật app. */
-const VERSION = 'viz-v10', FONTS = 'viz-fonts';
+const VERSION = 'viz-v11', FONTS = 'viz-fonts';
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "libs/mp4-muxer.js", "libs/lame.min.js", "libs/webm-muxer.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "effects/ascension.js", "effects/bars.js", "effects/blur.js", "effects/circle.js", "effects/custom-example.js", "effects/edit-pack.js", "effects/particles-pack.js", "effects/particles.js", "effects/transitions.js", "effects/intros.js", "effects/wave.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim())));

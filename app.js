@@ -687,8 +687,9 @@ async function exportVideo(o, dur) {   // MP4 (H.264 + AAC) hoặc WebM (VP9 + O
   let acfg = null, aname;
   if (window.AudioEncoder) for (const [n, codec] of ac_) { try { const r = await AudioEncoder.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: o.ab * 1000 }); if (r.supported) { acfg = r.config; aname = n; break; } } catch (e) {} }
   msg('Đang chuẩn bị…'); await prepare(); msg('Đang trộn âm thanh…'); const mix = await mixAudio(48000, dur);
-  const target = new M.ArrayBufferTarget(), opt = { target, video: { codec: vname, width: tw, height: th, frameRate: fps }, ...(acfg ? { audio: { codec: aname, numberOfChannels: 2, sampleRate: 48000 } } : {}) };
-  if (!webm) opt.fastStart = 'in-memory';
+  const sink = await makeSink(M, webm ? 'webm' : 'mp4'); sinkAbort = sink.abort;
+  const opt = { target: sink.target, video: { codec: vname, width: tw, height: th, frameRate: fps }, ...(acfg ? { audio: { codec: aname, numberOfChannels: 2, sampleRate: 48000 } } : {}) };
+  if (!webm) opt.fastStart = sink.disk ? false : 'in-memory';   // ghi ra đĩa thì để moov ở cuối file, không cần giữ cả file trong RAM
   const muxer = new M.Muxer(opt); let err = null;
   if (acfg) {
     const aenc = new AudioEncoder({ output: (ch, meta) => muxer.addAudioChunk(ch, meta), error: e => { err = e; } }); aenc.configure(acfg);
@@ -712,8 +713,29 @@ async function exportVideo(o, dur) {   // MP4 (H.264 + AAC) hoặc WebM (VP9 + O
     if (i % 2 === 0) { prog(i / frames); msg(`Đang dựng khung hình ${i + 1}/${frames} (${tw}×${th})…`); await yieldNow(); }
   }
   await venc.flush(); venc.close(); muxer.finalize();
-  return new Blob([target.buffer], { type: webm ? 'video/webm' : 'video/mp4' });
+  const out = await sink.finish(); sinkAbort = null; return out;
 }
+/* Nơi nhận file video: ưu tiên ghi thẳng ra đĩa (OPFS) để video dài không bị "Array buffer allocation failed"; không có thì giữ trong RAM như cũ */
+let sinkAbort = null;
+const TMP = 'viz-export-';
+async function makeSink(M, ext) {
+  const type = ext === 'webm' ? 'video/webm' : 'video/mp4';
+  try {
+    if (navigator.storage && navigator.storage.getDirectory && window.FileSystemWritableFileStream && M.FileSystemWritableFileStreamTarget) {
+      const root = await navigator.storage.getDirectory();
+      for await (const [n] of root.entries()) if (n.startsWith(TMP)) await root.removeEntry(n).catch(() => {});   // dọn file tạm sót lại từ lần xuất lỗi trước
+      const name = TMP + Date.now() + '.' + ext, fh = await root.getFileHandle(name, { create: true }), ws = await fh.createWritable();
+      return {
+        disk: true, target: new M.FileSystemWritableFileStreamTarget(ws),
+        finish: async () => { await ws.close(); const f = await fh.getFile(); return { blob: f, tmp: name }; },
+        abort: async () => { try { await ws.abort(); } catch (e) {} try { await root.removeEntry(name); } catch (e) {} }
+      };
+    }
+  } catch (e) { console.warn('Không ghi được ra đĩa, dùng RAM:', e); }
+  const target = new M.ArrayBufferTarget();
+  return { disk: false, target, finish: async () => ({ blob: new Blob([target.buffer], { type }) }), abort: async () => {} };
+}
+async function dropTmp(name) { try { if (name) await (await navigator.storage.getDirectory()).removeEntry(name); } catch (e) {} }
 const XT = { mp4: ['video/mp4', '.mp4'], mp3: ['audio/mpeg', '.mp3'], webm: ['video/webm', '.webm'] };
 async function pickTarget(f) {   // phải gọi ngay khi bấm nút (cần thao tác người dùng)
   try {
@@ -731,9 +753,10 @@ async function runJobFrame(m) {
     const urls = {}; for (const k in m.media) { const u = URL.createObjectURL(m.media[k]); urls[k] = u; urlMeta.set(u, k); }
     applyProject(m.data, urls);
     const run = () => ({ mp4: exportVideo, webm: exportVideo, mp3: exportMp3 }[m.opts.fmt])(m.opts, total());
-    const blob = await (navigator.locks ? navigator.locks.request('viz-export-' + Date.now(), run) : run());   // giữ khóa để trình duyệt không "đóng băng" tab ở nền
-    parent.postMessage({ type: 'done', blob, ext: m.opts.fmt }, '*');
-  } catch (e) { parent.postMessage({ type: 'error', message: e.message }, '*'); }
+    const res = await (navigator.locks ? navigator.locks.request('viz-export-' + Date.now(), run) : run());   // giữ khóa để trình duyệt không "đóng băng" tab ở nền
+    const blob = res instanceof Blob ? res : res.blob, tmp = res instanceof Blob ? null : res.tmp;
+    parent.postMessage({ type: 'done', blob, tmp, ext: m.opts.fmt }, '*');
+  } catch (e) { if (sinkAbort) { await sinkAbort(); sinkAbort = null; } parent.postMessage({ type: 'error', message: e.name === 'RangeError' || /allocation failed/i.test(e.message) ? 'Hết bộ nhớ khi xuất (' + e.message + '). Hãy thử chất lượng/độ phân giải thấp hơn, hoặc chia dự án thành nhiều phần.' : e.message }, '*'); }
 }
 /* --- Trang chính: hàng chờ xuất --- */
 const jobs = [], pluginFiles = [], fontFilesLoaded = []; let jobBusy = false, jobSeq = 0;
@@ -772,11 +795,12 @@ function runJob(j) {
       if (m.type === 'ready') { ready = true; fr.contentWindow.postMessage({ type: 'job', data: j.data, media: j.media, opts: j.o, plugins: j.plugins, fonts: j.fonts }, '*'); }
       else if (m.type === 'progress') { if (m.v !== undefined) j.v = m.v; if (m.m) j.msg = m.m; renderJobs(); }
       else if (m.type === 'done') {
-        j.msg = 'Đang lưu file…'; j.v = 1; renderJobs();
+        j.msg = 'Đang lưu file…'; j.v = 1; renderJobs(); let savedToDisk = false;
         try {
-          await saveBlob(m.blob, j.target, m.ext, j.name); j.state = 'done'; j.msg = 'Đã xong: ' + j.name;
+          savedToDisk = await saveBlob(m.blob, j.target, m.ext, j.name); j.state = 'done'; j.msg = 'Đã xong: ' + j.name;
           if (j.o.ts) { if (j.ts) { await saveBlob(new Blob([j.ts], { type: 'text/plain;charset=utf-8' }), j.target2, 'txt', j.tsName); j.msg += ' + ' + j.tsName + (j.tsWarn || ''); } else j.msg += ' (không có bài hát để ghi timestamps)'; }
         } catch (err) { j.state = 'err'; j.msg = 'Không lưu được: ' + err.message; }
+        if (savedToDisk) await dropTmp(m.tmp);   // xóa file tạm trong bộ nhớ trình duyệt; nếu tải qua trình duyệt thì lần xuất sau sẽ tự dọn
         finish();
       } else if (m.type === 'error') fail(m.message);
     };
@@ -1559,10 +1583,11 @@ async function saveBlob(blob, target, ext = 'webm', nameArg) {
   const name = nameArg || fname() + '.' + ext;
   try {
     if (!target && dirH && (await dirH.queryPermission({ mode: 'readwrite' })) === 'granted') target = await dirH.getFileHandle(name, { create: true });
-    if (target) { const w = await target.createWritable(); await w.write(blob); await w.close(); $('st').textContent = 'Đã lưu: ' + (target.name || name); return; }
+    if (target) { const w = await target.createWritable(); await w.write(blob); await w.close(); $('st').textContent = 'Đã lưu: ' + (target.name || name); return true; }
   } catch (e) { console.error(e); }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   $('st').textContent = 'Đã xuất xong, file được tải xuống thư mục Tải xuống của trình duyệt: ' + name;
+  return false;   // tải qua trình duyệt: file tạm vẫn đang được đọc, chưa xóa được
 }
 const idb = (m, v) => new Promise((res, rej) => {
   const o = indexedDB.open('vizstudio', 1);
